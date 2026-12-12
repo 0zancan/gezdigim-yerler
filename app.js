@@ -538,14 +538,19 @@ function updateStats() {
   const visited = entries.filter(item => item.status === "visited").length;
   const planned = entries.filter(item => item.status === "planned").length;
   const percent = Math.round((visited / 81) * 100);
-  document.getElementById("visitedText").textContent = visited;
-  document.getElementById("percentText").textContent = "%" + percent;
-  document.getElementById("progressBar").style.width = percent + "%";
+  const setText = (id, value) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+  };
+  setText("visitedText", visited);
+  setText("percentText", "%" + percent);
+  const progressBar = document.getElementById("progressBar");
+  if (progressBar) progressBar.style.width = percent + "%";
   const navCount = document.getElementById("navCount");
   if (navCount) navCount.textContent = visited;
-  document.getElementById("allCount").textContent = visited + planned;
-  document.getElementById("visitedCount").textContent = visited;
-  document.getElementById("plannedCount").textContent = planned;
+  setText("allCount", visited + planned);
+  setText("visitedCount", visited);
+  setText("plannedCount", planned);
 }
 
 function renderRating() {
