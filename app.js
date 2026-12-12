@@ -270,6 +270,12 @@ function bindEvents() {
 
   document.getElementById("authButton").addEventListener("click", handleAuth);
   document.getElementById("inviteButton").addEventListener("click", inviteCollaborator);
+  document.getElementById("inviteModalClose").addEventListener("click", closeInviteModal);
+  document.getElementById("inviteModalCancel").addEventListener("click", closeInviteModal);
+  document.getElementById("inviteModalBackdrop").addEventListener("click", event => {
+    if (event.target.id === "inviteModalBackdrop") closeInviteModal();
+  });
+  document.getElementById("inviteModalSave").addEventListener("click", saveInvite);
   document.getElementById("workspaceSelect").addEventListener("change", event => {
     switchWorkspace(event.target.value);
   });
@@ -355,7 +361,11 @@ async function handleAuth() {
     await auth.signInWithPopup(provider);
     showToast("Google ile giriş yapıldı");
   } catch (error) {
-    showToast(error.code === "auth/popup-blocked" ? "Popup engellendi" : "Giriş yapılamadı");
+    if (error.code === "auth/popup-blocked" || error.code === "auth/popup-closed-by-user") {
+      await auth.signInWithRedirect(provider);
+      return;
+    }
+    showToast("Giriş yapılamadı");
   }
 }
 
@@ -463,18 +473,46 @@ async function inviteCollaborator() {
     showToast("Bu kişi ekleme yetkisi sadece harita sahibinde");
     return;
   }
-  const email = prompt("Eklemek istediğiniz Gmail adresini yazın:");
-  if (!email) return;
-  const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedEmail.includes("@")) {
+  document.getElementById("inviteEmail").value = "";
+  renderInviteMembers(workspace);
+  document.getElementById("inviteModalBackdrop").classList.add("open");
+  window.setTimeout(() => document.getElementById("inviteEmail").focus(), 100);
+}
+
+function closeInviteModal() {
+  document.getElementById("inviteModalBackdrop").classList.remove("open");
+}
+
+function renderInviteMembers(workspace) {
+  const list = document.getElementById("inviteMemberList");
+  const emails = workspace.memberEmails || [];
+  list.innerHTML = emails.length
+    ? emails.map(email => `<div class="invite-member">${escapeHtml(email)}</div>`).join("")
+    : `<div class="invite-member">${escapeHtml(currentUser.email || "")}</div>`;
+}
+
+async function saveInvite() {
+  const email = document.getElementById("inviteEmail").value.trim().toLowerCase();
+  if (!email || !email.includes("@")) {
     showToast("Geçerli bir e-posta gir");
+    return;
+  }
+  if (email === (currentUser.email || "").toLowerCase()) {
+    showToast("Kendi hesabını tekrar eklemene gerek yok");
     return;
   }
   try {
     await firestore.collection("workspaces").doc(currentWorkspaceId).update({
-      memberEmails: firebase.firestore.FieldValue.arrayUnion(normalizedEmail)
+      memberEmails: firebase.firestore.FieldValue.arrayUnion(email)
     });
-    showToast(`${normalizedEmail} haritaya davet edildi`);
+    const snapshot = await firestore.collection("workspaces").doc(currentWorkspaceId).get();
+    const workspace = { id: snapshot.id, ...snapshot.data() };
+    const index = workspaces.findIndex(item => item.id === workspace.id);
+    if (index >= 0) workspaces[index] = workspace;
+    renderInviteMembers(workspace);
+    document.getElementById("inviteEmail").value = "";
+    closeInviteModal();
+    showToast(`${email} haritaya davet edildi`);
   } catch (error) {
     showToast("Davet eklenemedi");
   }

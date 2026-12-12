@@ -61,6 +61,16 @@ button { cursor: pointer; }
 .icon-button svg { width:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .icon-button.authenticated { background:#edf3ee; color:var(--green); border-color:#cadbd0; }
 .workspace-select { height:42px; max-width:180px; border:1px solid var(--line); background:#fff; border-radius:10px; color:var(--ink); padding:0 10px; font-size:11px; outline:none; }
+.invite-modal-backdrop { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:rgba(24,35,28,.20); opacity:0; visibility:hidden; transition:.22s; }
+.invite-modal-backdrop.open { opacity:1; visibility:visible; }
+.invite-modal { width:min(420px,calc(100% - 28px)); background:#fff; border-radius:14px; box-shadow:0 18px 50px rgba(29,43,34,.16); }
+.invite-modal-header { height:92px; padding:20px 22px 14px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
+.invite-modal-header h2 { margin:0; font-size:20px; }
+.invite-modal-body { padding:20px 22px; }
+.invite-members { margin-top:18px; }
+.invite-members > span { display:block; margin-bottom:8px; color:#747d77; font-size:10px; font-weight:800; }
+.invite-member { min-height:34px; display:flex; align-items:center; padding:7px 9px; border:1px solid var(--line); border-radius:8px; color:#667069; font-size:10px; margin-top:6px; }
+.invite-modal-footer { height:70px; border-top:1px solid var(--line); display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:0 22px; }
 
 .view { display:none; }
 .view.active { display:block; }

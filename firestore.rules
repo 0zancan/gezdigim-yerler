@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /workspaces/{workspaceId} {
+      allow create: if request.auth != null && workspaceId == request.auth.uid;
+      allow read, update: if request.auth != null && (
+        workspaceId == request.auth.uid ||
+        request.auth.uid in resource.data.memberIds ||
+        (
+          resource.data.memberEmails != null &&
+          request.auth.token.email in resource.data.memberEmails
+        )
+      );
+      allow delete: if request.auth != null && workspaceId == request.auth.uid;
+    }
+
+    match /workspaces/{workspaceId}/provinces/{provinceId} {
+      allow read, write: if request.auth != null && (
+        workspaceId == request.auth.uid ||
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberIds ||
+        (
+          get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberEmails != null &&
+          request.auth.token.email in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberEmails
+        )
+      );
+    }
+  }
+}
