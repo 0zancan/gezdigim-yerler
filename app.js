@@ -183,6 +183,13 @@ function openDrawer(name) {
   document.getElementById("drawerTitle").textContent = name;
   document.getElementById("visitDate").value = data.date || "";
   document.getElementById("provinceNotes").value = data.notes || "";
+  document.getElementById("visitedPlaces").value = data.visitedPlaces || "";
+  document.getElementById("foodNotes").value = data.foodNotes || "";
+  document.getElementById("positiveNotes").value = data.positiveNotes || "";
+  document.getElementById("negativeNotes").value = data.negativeNotes || "";
+  document.getElementById("repeatVisit").value = data.repeatVisit || "";
+  document.getElementById("tipsNotes").value = data.tipsNotes || "";
+  document.getElementById("googleMapsUrl").value = data.googleMapsUrl || "";
 
   document.querySelectorAll(".status-option").forEach(button => {
     button.classList.toggle("active", button.dataset.status === data.status);
@@ -309,6 +316,13 @@ async function saveProvince() {
   data.status = document.querySelector(".status-option.active")?.dataset.status || data.status;
   data.date = document.getElementById("visitDate").value;
   data.notes = document.getElementById("provinceNotes").value.trim();
+  data.visitedPlaces = document.getElementById("visitedPlaces").value.trim();
+  data.foodNotes = document.getElementById("foodNotes").value.trim();
+  data.positiveNotes = document.getElementById("positiveNotes").value.trim();
+  data.negativeNotes = document.getElementById("negativeNotes").value.trim();
+  data.repeatVisit = document.getElementById("repeatVisit").value;
+  data.tipsNotes = document.getElementById("tipsNotes").value.trim();
+  data.googleMapsUrl = document.getElementById("googleMapsUrl").value.trim();
   data.rating = activeRating;
   if (currentUser) {
     data.updatedBy = currentUser.displayName || currentUser.email || currentUser.uid;
@@ -576,7 +590,7 @@ function renderPlaces() {
   grid.innerHTML = entries.length ? entries.map(name => {
     const data = provinceData[name];
     const statusText = data.status === "visited" ? "Gezildi" : "Gezilecek";
-    const notes = data.notes || "Henüz not eklenmedi.";
+    const notes = data.positiveNotes || data.visitedPlaces || data.notes || "Henüz not eklenmedi.";
     const date = data.date ? new Date(data.date + "T00:00:00").toLocaleDateString("tr-TR", { day:"numeric", month:"short", year:"numeric" }) : "Tarih eklenmedi";
     const stars = data.rating ? "★".repeat(data.rating) : "☆";
     return `<button class="place-card" data-name="${name}">
