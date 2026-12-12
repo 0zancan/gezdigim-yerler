@@ -269,6 +269,10 @@ function bindEvents() {
   });
 
   document.getElementById("authButton").addEventListener("click", handleAuth);
+  document.getElementById("placesButton").addEventListener("click", () => {
+    const placesActive = document.getElementById("placesView").classList.contains("active");
+    switchView(placesActive ? "map" : "places");
+  });
   document.getElementById("inviteButton").addEventListener("click", inviteCollaborator);
   document.getElementById("inviteModalClose").addEventListener("click", closeInviteModal);
   document.getElementById("inviteModalCancel").addEventListener("click", closeInviteModal);
@@ -537,7 +541,8 @@ function updateStats() {
   document.getElementById("visitedText").textContent = visited;
   document.getElementById("percentText").textContent = "%" + percent;
   document.getElementById("progressBar").style.width = percent + "%";
-  document.getElementById("navCount").textContent = visited;
+  const navCount = document.getElementById("navCount");
+  if (navCount) navCount.textContent = visited;
   document.getElementById("allCount").textContent = visited + planned;
   document.getElementById("visitedCount").textContent = visited;
   document.getElementById("plannedCount").textContent = planned;
@@ -582,7 +587,7 @@ function renderPlaces() {
 }
 
 function setZoom(value) {
-  zoom = Math.max(0.8, Math.min(2, value));
+  zoom = Math.max(0.8, Math.min(2.5, value));
   document.getElementById("turkeyMap").style.transform = `scale(${zoom})`;
 }
 

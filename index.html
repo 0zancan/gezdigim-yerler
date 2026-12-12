@@ -11,38 +11,6 @@
   </head>
   <body>
     <div class="app-shell">
-      <aside class="sidebar">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-12A7 7 0 1 0 5 9c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg>
-          </div>
-          <div>
-            <strong>Gezdiğim Yerler</strong>
-            <span>Ortak Yolculuk</span>
-          </div>
-        </div>
-
-        <nav class="nav" aria-label="Ana menü">
-          <button class="nav-item active" data-view="map">
-            <svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg>
-            <span>Harita</span>
-          </button>
-          <button class="nav-item" data-view="places">
-            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-            <span>Gezdiklerimiz</span>
-            <b id="navCount">0</b>
-          </button>
-        </nav>
-
-        <div class="sidebar-bottom">
-          <div class="mini-progress">
-            <div class="progress-top"><span>Türkiye'nin <strong id="percentText">%0</strong>'unu gördüm</span></div>
-            <div class="progress-track"><div id="progressBar"></div></div>
-            <small><span id="visitedText">0</span> / 81 il</small>
-          </div>
-        </div>
-      </aside>
-
       <main class="main">
         <header class="topbar">
           <div>
@@ -55,6 +23,9 @@
               <input id="searchInput" type="search" placeholder="İl ara..." autocomplete="off" />
             </label>
             <select id="workspaceSelect" class="workspace-select" title="Harita seç" aria-label="Harita seç" style="display:none"></select>
+            <button class="icon-button" id="placesButton" title="Gezdiklerimi listele" aria-label="Gezdiklerimi listele">
+              <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            </button>
             <button class="icon-button" id="inviteButton" title="Bu haritayı düzenlemesi için kişi ekle" aria-label="Kişi ekle" style="display:none">
               <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 21c.7-4 2.7-6 6-6s5.3 2 6 6"/><path d="M19 8v6M16 11h6"/></svg>
             </button>
@@ -88,6 +59,13 @@
                 <g id="mapGroup"></g>
               </svg>
               <div class="map-tooltip" id="mapTooltip"></div>
+            </div>
+            <div class="map-progress">
+              <div class="map-progress-copy">
+                <span>Türkiye'nin <strong id="percentText">%0</strong>'unu gördüm</span>
+                <small><span id="visitedText">0</span> / 81 il</small>
+              </div>
+              <div class="map-progress-track"><div id="progressBar"></div></div>
             </div>
           </div>
         </section>
