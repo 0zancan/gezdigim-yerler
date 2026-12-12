@@ -6,6 +6,23 @@ let activeProvince = null;
 let activeRating = 0;
 let zoom = 1;
 let placeFilter = "all";
+const firebaseConfig = {
+  apiKey: "AIzaSyDMkXvZbcaT5FK9Laekx23kPNrieXXS_C0",
+  authDomain: "gezdigim-yerler-d30ae.firebaseapp.com",
+  projectId: "gezdigim-yerler-d30ae",
+  storageBucket: "gezdigim-yerler-d30ae.firebasestorage.app",
+  messagingSenderId: "176475467991",
+  appId: "1:176475467991:web:ca78f4bc3fe2970bf80092"
+};
+let auth = null;
+let firestore = null;
+let currentUser = null;
+
+if (window.firebase) {
+  firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+  firestore = firebase.firestore();
+}
 
 const mapGroup = document.getElementById("mapGroup");
 const tooltip = document.getElementById("mapTooltip");
@@ -227,14 +244,36 @@ function bindEvents() {
     });
   });
 
-  document.getElementById("resetButton").addEventListener("click", () => {
+  document.getElementById("resetButton").addEventListener("click", async () => {
     if (!confirm("Tüm gezilen ve gezilecek işaretleri sıfırlansın mı?")) return;
     provinceData = {};
     persist();
+    if (currentUser && firestore) {
+      try {
+        const snapshot = await firestore.collection("users").doc(currentUser.uid).collection("provinces").get();
+        const batch = firestore.batch();
+        snapshot.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+        showToast("Tüm kayıtlar silindi");
+      } catch (error) {
+        showToast("Buluttaki kayıtlar silinemedi");
+      }
+    }
   });
+
+  document.getElementById("authButton").addEventListener("click", handleAuth);
+  if (auth) {
+    auth.onAuthStateChanged(async user => {
+      currentUser = user;
+      const authButton = document.getElementById("authButton");
+      authButton.classList.toggle("authenticated", Boolean(user));
+      authButton.title = user ? `${user.displayName || user.email} — çıkış yap` : "Google ile giriş yap";
+      if (user) await loadCloudData();
+    });
+  }
 }
 
-function saveProvince() {
+async function saveProvince() {
   if (!activeProvince) return;
   if (!provinceData[activeProvince]) provinceData[activeProvince] = {};
   const data = provinceData[activeProvince];
@@ -243,14 +282,24 @@ function saveProvince() {
   data.notes = document.getElementById("provinceNotes").value.trim();
   data.rating = activeRating;
   persist();
+  try {
+    await saveProvinceToCloud(activeProvince, data);
+  } catch (error) {
+    showToast("Buluta kaydedilemedi");
+  }
   closeDrawer();
   showToast("Kaydedildi");
 }
 
-function deleteProvince() {
+async function deleteProvince() {
   if (!activeProvince) return;
   delete provinceData[activeProvince];
   persist();
+  try {
+    await saveProvinceToCloud(activeProvince, {});
+  } catch (error) {
+    showToast("Buluttan silinemedi");
+  }
   closeDrawer();
   showToast("Kayıt silindi");
 }
@@ -260,6 +309,62 @@ function persist() {
   document.querySelectorAll("#mapGroup path").forEach(path => applyProvinceStatus(path, path.dataset.name));
   updateStats();
   renderPlaces();
+}
+
+async function handleAuth() {
+  if (!auth) {
+    showToast("Giriş sistemi yüklenemedi");
+    return;
+  }
+  if (auth.currentUser) {
+    await auth.signOut();
+    provinceData = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    persist();
+    showToast("Çıkış yapıldı");
+    return;
+  }
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try {
+    await auth.signInWithPopup(provider);
+    showToast("Google ile giriş yapıldı");
+  } catch (error) {
+    showToast(error.code === "auth/popup-blocked" ? "Popup engellendi" : "Giriş yapılamadı");
+  }
+}
+
+async function loadCloudData() {
+  if (!currentUser || !firestore) return;
+  try {
+    const snapshot = await firestore.collection("users").doc(currentUser.uid).collection("provinces").get();
+    if (snapshot.empty) {
+      await saveAllDataToCloud();
+      return;
+    }
+    provinceData = {};
+    snapshot.forEach(doc => {
+      provinceData[doc.id] = doc.data();
+    });
+    persist();
+  } catch (error) {
+    showToast("Buluttan veri yüklenemedi");
+  }
+}
+
+async function saveProvinceToCloud(name, data) {
+  if (!currentUser || !firestore) return;
+  if (Object.keys(data).length === 0) {
+    await firestore.collection("users").doc(currentUser.uid).collection("provinces").doc(name).delete();
+  } else {
+    await firestore.collection("users").doc(currentUser.uid).collection("provinces").doc(name).set(data);
+  }
+}
+
+async function saveAllDataToCloud() {
+  if (!currentUser || !firestore) return;
+  const batch = firestore.batch();
+  const base = firestore.collection("users").doc(currentUser.uid).collection("provinces");
+  Object.entries(provinceData).forEach(([name, data]) => batch.set(base.doc(name), data));
+  await batch.commit();
 }
 
 function updateStats() {

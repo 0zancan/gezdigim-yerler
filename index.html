@@ -54,6 +54,9 @@
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
               <input id="searchInput" type="search" placeholder="İl ara..." autocomplete="off" />
             </label>
+            <button class="icon-button" id="authButton" title="Google ile giriş yap" aria-label="Google ile giriş yap">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6 8-6s7.2 1.8 8 6"/></svg>
+            </button>
             <button class="icon-button" id="resetButton" title="Tüm işaretleri sıfırla" aria-label="Tüm işaretleri sıfırla">
               <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
             </button>
@@ -147,6 +150,9 @@
     </aside>
 
     <div class="toast" id="toast">Kaydedildi</div>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
