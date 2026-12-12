@@ -1,0 +1,347 @@
+const STORAGE_KEY = "turkiye-gezi-notlari-v1";
+
+let provinces = [];
+let provinceData = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+let activeProvince = null;
+let activeRating = 0;
+let zoom = 1;
+let placeFilter = "all";
+
+const mapGroup = document.getElementById("mapGroup");
+const tooltip = document.getElementById("mapTooltip");
+const drawer = document.getElementById("detailDrawer");
+const backdrop = document.getElementById("drawerBackdrop");
+
+async function init() {
+  const response = await fetch("assets/turkiye.geojson");
+  const geojson = await response.json();
+  provinces = geojson.features.map(feature => feature.properties.name);
+
+  const allCoordinates = geojson.features.flatMap(feature =>
+    flattenCoordinates(feature.geometry.coordinates)
+  );
+  const lonValues = allCoordinates.map(c => c[0]);
+  const latValues = allCoordinates.map(c => c[1]);
+  const minLon = Math.min(...lonValues);
+  const maxLon = Math.max(...lonValues);
+  const minLat = Math.min(...latValues);
+  const maxLat = Math.max(...latValues);
+
+  const width = 930;
+  const height = 570;
+  const left = 35;
+  const top = 25;
+  const scale = Math.min(width / (maxLon - minLon), height / (maxLat - minLat));
+
+  function project([lon, lat]) {
+    return [
+      left + (lon - minLon) * scale,
+      top + (maxLat - lat) * scale
+    ];
+  }
+
+  geojson.features.forEach(feature => {
+    const name = feature.properties.name;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", geometryToPath(feature.geometry, project));
+    path.setAttribute("data-name", name);
+    path.setAttribute("tabindex", "0");
+    path.setAttribute("aria-label", name);
+    applyProvinceStatus(path, name);
+    path.addEventListener("click", () => openDrawer(name));
+    path.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") openDrawer(name);
+    });
+    path.addEventListener("mouseenter", event => showTooltip(event, name));
+    path.addEventListener("mousemove", moveTooltip);
+    path.addEventListener("mouseleave", hideTooltip);
+    mapGroup.appendChild(path);
+
+    const center = getGeometryCenter(feature.geometry);
+    if (center) {
+      const [x, y] = project(center);
+      const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      label.setAttribute("x", x);
+      label.setAttribute("y", y);
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("dominant-baseline", "middle");
+      label.setAttribute("class", "province-label");
+      label.setAttribute("data-name", name);
+      label.textContent = name;
+      label.addEventListener("click", () => openDrawer(name));
+      label.addEventListener("mouseenter", event => showTooltip(event, name));
+      label.addEventListener("mousemove", moveTooltip);
+      label.addEventListener("mouseleave", hideTooltip);
+      mapGroup.appendChild(label);
+    }
+  });
+
+  updateStats();
+  renderPlaces();
+  bindEvents();
+}
+
+function flattenCoordinates(coordinates) {
+  if (typeof coordinates[0] === "number") return [coordinates];
+  return coordinates.flatMap(flattenCoordinates);
+}
+
+function getGeometryCenter(geometry) {
+  const polygons = geometry.type === "Polygon"
+    ? [geometry.coordinates]
+    : geometry.coordinates;
+
+  let largestRing = null;
+  let largestArea = -1;
+
+  polygons.forEach(polygon => {
+    polygon.forEach(ring => {
+      let twiceArea = 0;
+      for (let i = 0; i < ring.length - 1; i++) {
+        twiceArea += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+      }
+      const area = Math.abs(twiceArea);
+      if (area > largestArea) {
+        largestArea = area;
+        largestRing = ring;
+      }
+    });
+  });
+
+  if (!largestRing || !largestRing.length) return null;
+
+  let twiceArea = 0;
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0; i < largestRing.length - 1; i++) {
+    const [x1, y1] = largestRing[i];
+    const [x2, y2] = largestRing[i + 1];
+    const cross = x1 * y2 - x2 * y1;
+    twiceArea += cross;
+    cx += (x1 + x2) * cross;
+    cy += (y1 + y2) * cross;
+  }
+
+  if (Math.abs(twiceArea) < 1e-12) {
+    const sum = largestRing.reduce((acc, point) => [acc[0] + point[0], acc[1] + point[1]], [0, 0]);
+    return [sum[0] / largestRing.length, sum[1] / largestRing.length];
+  }
+
+  const factor = 1 / (3 * twiceArea);
+  return [cx * factor, cy * factor];
+}
+
+function geometryToPath(geometry, project) {
+  const polygons = geometry.type === "Polygon"
+    ? [geometry.coordinates]
+    : geometry.coordinates;
+
+  return polygons.map(polygon =>
+    polygon.map(ring => {
+      const points = ring.map(point => project(point).join(","));
+      return "M" + points.join(" L") + " Z";
+    }).join(" ")
+  ).join(" ");
+}
+
+function applyProvinceStatus(element, name) {
+  element.classList.remove("visited", "planned");
+  const status = provinceData[name]?.status;
+  if (status) element.classList.add(status);
+
+  const label = document.querySelector(`.province-label[data-name="${CSS.escape(name)}"]`);
+  if (label) {
+    label.classList.remove("visited", "planned");
+    if (status) label.classList.add(status);
+  }
+}
+
+function openDrawer(name) {
+  activeProvince = name;
+  const data = provinceData[name] || {};
+  activeRating = data.rating || 0;
+  document.getElementById("drawerTitle").textContent = name;
+  document.getElementById("visitDate").value = data.date || "";
+  document.getElementById("provinceNotes").value = data.notes || "";
+
+  document.querySelectorAll(".status-option").forEach(button => {
+    button.classList.toggle("active", button.dataset.status === data.status);
+  });
+  renderRating();
+  document.getElementById("deleteProvince").style.visibility = data.status ? "visible" : "hidden";
+  drawer.classList.add("open");
+  backdrop.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
+}
+
+function closeDrawer() {
+  drawer.classList.remove("open");
+  backdrop.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true");
+  activeProvince = null;
+}
+
+function bindEvents() {
+  document.querySelectorAll(".nav-item").forEach(button => {
+    button.addEventListener("click", () => switchView(button.dataset.view));
+  });
+  document.querySelectorAll(".status-option").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll(".status-option").forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
+      if (!provinceData[activeProvince]) provinceData[activeProvince] = {};
+      provinceData[activeProvince].status = button.dataset.status;
+    });
+  });
+  document.querySelectorAll(".rating button").forEach(button => {
+    button.addEventListener("click", () => {
+      activeRating = Number(button.dataset.rating);
+      renderRating();
+    });
+  });
+  document.getElementById("saveProvince").addEventListener("click", saveProvince);
+  document.getElementById("deleteProvince").addEventListener("click", deleteProvince);
+  document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+  backdrop.addEventListener("click", closeDrawer);
+
+  document.getElementById("searchInput").addEventListener("input", event => {
+    const query = event.target.value.trim().toLocaleLowerCase("tr");
+    document.querySelectorAll("#mapGroup path").forEach(path => {
+      const name = path.dataset.name.toLocaleLowerCase("tr");
+      const match = query && name.includes(query);
+      path.classList.toggle("search-match", match);
+      path.classList.toggle("dimmed", Boolean(query) && !match);
+    });
+  });
+
+  document.getElementById("zoomIn").addEventListener("click", () => setZoom(zoom + 0.15));
+  document.getElementById("zoomOut").addEventListener("click", () => setZoom(zoom - 0.15));
+  document.getElementById("zoomReset").addEventListener("click", () => setZoom(1));
+
+  document.querySelectorAll(".filter-tab").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll(".filter-tab").forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
+      placeFilter = button.dataset.filter;
+      renderPlaces();
+    });
+  });
+
+  document.getElementById("resetButton").addEventListener("click", () => {
+    if (!confirm("Tüm gezilen ve gezilecek işaretleri sıfırlansın mı?")) return;
+    provinceData = {};
+    persist();
+  });
+}
+
+function saveProvince() {
+  if (!activeProvince) return;
+  if (!provinceData[activeProvince]) provinceData[activeProvince] = {};
+  const data = provinceData[activeProvince];
+  data.status = document.querySelector(".status-option.active")?.dataset.status || data.status;
+  data.date = document.getElementById("visitDate").value;
+  data.notes = document.getElementById("provinceNotes").value.trim();
+  data.rating = activeRating;
+  persist();
+  closeDrawer();
+  showToast("Kaydedildi");
+}
+
+function deleteProvince() {
+  if (!activeProvince) return;
+  delete provinceData[activeProvince];
+  persist();
+  closeDrawer();
+  showToast("Kayıt silindi");
+}
+
+function persist() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(provinceData));
+  document.querySelectorAll("#mapGroup path").forEach(path => applyProvinceStatus(path, path.dataset.name));
+  updateStats();
+  renderPlaces();
+}
+
+function updateStats() {
+  const entries = Object.values(provinceData).filter(item => item.status);
+  const visited = entries.filter(item => item.status === "visited").length;
+  const planned = entries.filter(item => item.status === "planned").length;
+  const percent = Math.round((visited / 81) * 100);
+  document.getElementById("visitedText").textContent = visited;
+  document.getElementById("percentText").textContent = "%" + percent;
+  document.getElementById("progressBar").style.width = percent + "%";
+  document.getElementById("navCount").textContent = visited;
+  document.getElementById("allCount").textContent = visited + planned;
+  document.getElementById("visitedCount").textContent = visited;
+  document.getElementById("plannedCount").textContent = planned;
+}
+
+function renderRating() {
+  document.querySelectorAll(".rating button").forEach(button => {
+    button.classList.toggle("active", Number(button.dataset.rating) <= activeRating);
+  });
+}
+
+function switchView(view) {
+  document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === view));
+  document.getElementById("mapView").classList.toggle("active", view === "map");
+  document.getElementById("placesView").classList.toggle("active", view === "places");
+  document.getElementById("pageTitle").textContent = view === "map" ? "Türkiye Haritası" : "Gezdiklerim";
+}
+
+function renderPlaces() {
+  const grid = document.getElementById("placesGrid");
+  const entries = provinces
+    .filter(name => provinceData[name]?.status)
+    .filter(name => placeFilter === "all" || provinceData[name].status === placeFilter)
+    .sort((a, b) => a.localeCompare(b, "tr"));
+
+  grid.innerHTML = entries.length ? entries.map(name => {
+    const data = provinceData[name];
+    const statusText = data.status === "visited" ? "Gezildi" : "Gezilecek";
+    const notes = data.notes || "Henüz not eklenmedi.";
+    const date = data.date ? new Date(data.date + "T00:00:00").toLocaleDateString("tr-TR", { day:"numeric", month:"short", year:"numeric" }) : "Tarih eklenmedi";
+    const stars = data.rating ? "★".repeat(data.rating) : "☆";
+    return `<button class="place-card" data-name="${name}">
+      <div class="place-card-head"><h3>${name}</h3><span class="place-status ${data.status}">${statusText}</span></div>
+      <p>${escapeHtml(notes)}</p>
+      <div class="place-card-meta"><span>${date}</span><span class="stars">${stars}</span></div>
+    </button>`;
+  }).join("") : `<div style="grid-column:1/-1;color:#949d97;font-size:12px;padding:40px;text-align:center;">Bu filtrede kayıt bulunmuyor.</div>`;
+
+  grid.querySelectorAll(".place-card").forEach(card => {
+    card.addEventListener("click", () => openDrawer(card.dataset.name));
+  });
+}
+
+function setZoom(value) {
+  zoom = Math.max(0.8, Math.min(2, value));
+  document.getElementById("turkeyMap").style.transform = `scale(${zoom})`;
+}
+
+function showTooltip(event, name) {
+  tooltip.textContent = name;
+  tooltip.style.display = "block";
+  moveTooltip(event);
+}
+function moveTooltip(event) {
+  tooltip.style.left = (event.clientX + 12) + "px";
+  tooltip.style.top = (event.clientY + 12) + "px";
+}
+function hideTooltip() {
+  tooltip.style.display = "none";
+}
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  window.clearTimeout(showToast.timer);
+  showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1800);
+}
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;" })[char]);
+}
+
+init();

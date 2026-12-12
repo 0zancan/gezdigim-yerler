@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gezdiğim Yerler</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-12A7 7 0 1 0 5 9c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg>
+          </div>
+          <div>
+            <strong>Gezdiğim Yerler</strong>
+            <span>Türkiye Yolculuğu</span>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Ana menü">
+          <button class="nav-item active" data-view="map">
+            <svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg>
+            <span>Harita</span>
+          </button>
+          <button class="nav-item" data-view="places">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            <span>Gezdiklerim</span>
+            <b id="navCount">0</b>
+          </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="mini-progress">
+            <div class="progress-top"><span>Türkiye'nin <strong id="percentText">%0</strong>'unu gördüm</span></div>
+            <div class="progress-track"><div id="progressBar"></div></div>
+            <small><span id="visitedText">0</span> / 81 il</small>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">KEŞİF DEFTERİ</p>
+            <h1 id="pageTitle">Türkiye Haritası</h1>
+          </div>
+          <div class="header-actions">
+            <label class="search-box">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+              <input id="searchInput" type="search" placeholder="İl ara..." autocomplete="off" />
+            </label>
+            <button class="icon-button" id="resetButton" title="Tüm işaretleri sıfırla" aria-label="Tüm işaretleri sıfırla">
+              <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <section id="mapView" class="view active">
+          <div class="map-card">
+            <div class="map-toolbar">
+              <div class="legend">
+                <span><i class="dot visited"></i>Gezilen</span>
+                <span><i class="dot planned"></i>Gezilecek</span>
+                <span><i class="dot empty"></i>Gezilmedi</span>
+              </div>
+              <div class="zoom-controls">
+                <button id="zoomIn" aria-label="Yakınlaştır">+</button>
+                <button id="zoomOut" aria-label="Uzaklaştır">−</button>
+                <button id="zoomReset" aria-label="Haritayı sıfırla">
+                  <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="map-stage" id="mapStage">
+              <svg id="turkeyMap" viewBox="0 0 1000 650" role="img" aria-label="Türkiye illeri haritası">
+                <g id="mapGroup"></g>
+              </svg>
+              <div class="map-tooltip" id="mapTooltip"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="placesView" class="view">
+          <div class="places-toolbar">
+            <div class="filter-tabs">
+              <button class="filter-tab active" data-filter="all">Tümü <span id="allCount">0</span></button>
+              <button class="filter-tab" data-filter="visited">Gezilen <span id="visitedCount">0</span></button>
+              <button class="filter-tab" data-filter="planned">Gezilecek <span id="plannedCount">0</span></button>
+            </div>
+          </div>
+          <div class="places-grid" id="placesGrid"></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="detail-drawer" id="detailDrawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div>
+          <p class="eyebrow">İL DETAYI</p>
+          <h2 id="drawerTitle">İl</h2>
+        </div>
+        <button class="drawer-close" id="drawerClose" aria-label="Kapat">×</button>
+      </div>
+      <div class="drawer-body">
+        <div class="status-picker">
+          <button class="status-option" data-status="visited">
+            <span class="status-icon visited"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span>
+            <span><strong>Girdim</strong><small>Burayı gezdim</small></span>
+          </button>
+          <button class="status-option" data-status="planned">
+            <span class="status-icon planned"><svg viewBox="0 0 24 24"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="9"/></svg></span>
+            <span><strong>Gezilecek</strong><small>Listeye ekle</small></span>
+          </button>
+        </div>
+
+        <label class="field">
+          <span>Ziyaret tarihi</span>
+          <input type="date" id="visitDate" />
+        </label>
+
+        <label class="field">
+          <span>Deneyim puanı</span>
+          <div class="rating" id="rating">
+            <button type="button" data-rating="1">★</button>
+            <button type="button" data-rating="2">★</button>
+            <button type="button" data-rating="3">★</button>
+            <button type="button" data-rating="4">★</button>
+            <button type="button" data-rating="5">★</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Notlarım</span>
+          <textarea id="provinceNotes" rows="7" placeholder="Bu yerde ne yaptın, nereleri gördün?"></textarea>
+        </label>
+      </div>
+      <div class="drawer-footer">
+        <button class="delete-button" id="deleteProvince">Kaydı sil</button>
+        <button class="save-button" id="saveProvince">Kaydet</button>
+      </div>
+    </aside>
+
+    <div class="toast" id="toast">Kaydedildi</div>
+    <script src="app.js"></script>
+  </body>
+</html>
