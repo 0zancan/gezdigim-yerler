@@ -563,7 +563,7 @@ function switchView(view) {
   document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === view));
   document.getElementById("mapView").classList.toggle("active", view === "map");
   document.getElementById("placesView").classList.toggle("active", view === "places");
-  document.getElementById("pageTitle").textContent = view === "map" ? "Ortak Türkiye Haritası" : "Gezdiklerimiz";
+  document.getElementById("pageTitle").textContent = view === "map" ? "Türkiye Haritası" : "Gezdiklerim";
 }
 
 function renderPlaces() {
