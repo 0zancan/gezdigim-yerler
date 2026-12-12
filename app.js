@@ -17,6 +17,9 @@ const firebaseConfig = {
 let auth = null;
 let firestore = null;
 let currentUser = null;
+let workspaces = [];
+let currentWorkspaceId = null;
+let workspaceUnsubscribe = null;
 
 if (window.firebase) {
   firebase.initializeApp(firebaseConfig);
@@ -245,12 +248,16 @@ function bindEvents() {
   });
 
   document.getElementById("resetButton").addEventListener("click", async () => {
+    if (!currentUser) {
+      showToast("Düzenlemek için Google ile giriş yap");
+      return;
+    }
     if (!confirm("Tüm gezilen ve gezilecek işaretleri sıfırlansın mı?")) return;
     provinceData = {};
     persist();
     if (currentUser && firestore) {
       try {
-        const snapshot = await firestore.collection("users").doc(currentUser.uid).collection("provinces").get();
+        const snapshot = await workspaceProvincesCollection().get();
         const batch = firestore.batch();
         snapshot.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
@@ -262,25 +269,40 @@ function bindEvents() {
   });
 
   document.getElementById("authButton").addEventListener("click", handleAuth);
+  document.getElementById("inviteButton").addEventListener("click", inviteCollaborator);
+  document.getElementById("workspaceSelect").addEventListener("change", event => {
+    switchWorkspace(event.target.value);
+  });
   if (auth) {
     auth.onAuthStateChanged(async user => {
       currentUser = user;
       const authButton = document.getElementById("authButton");
       authButton.classList.toggle("authenticated", Boolean(user));
       authButton.title = user ? `${user.displayName || user.email} — çıkış yap` : "Google ile giriş yap";
-      if (user) await loadCloudData();
+      if (user) await loadUserWorkspaces();
+      else {
+        workspaces = [];
+        updateWorkspacePicker();
+      }
     });
   }
 }
 
 async function saveProvince() {
   if (!activeProvince) return;
+  if (!currentUser) {
+    showToast("Düzenlemek için Google ile giriş yap");
+    return;
+  }
   if (!provinceData[activeProvince]) provinceData[activeProvince] = {};
   const data = provinceData[activeProvince];
   data.status = document.querySelector(".status-option.active")?.dataset.status || data.status;
   data.date = document.getElementById("visitDate").value;
   data.notes = document.getElementById("provinceNotes").value.trim();
   data.rating = activeRating;
+  if (currentUser) {
+    data.updatedBy = currentUser.displayName || currentUser.email || currentUser.uid;
+  }
   persist();
   try {
     await saveProvinceToCloud(activeProvince, data);
@@ -293,6 +315,10 @@ async function saveProvince() {
 
 async function deleteProvince() {
   if (!activeProvince) return;
+  if (!currentUser) {
+    showToast("Düzenlemek için Google ile giriş yap");
+    return;
+  }
   delete provinceData[activeProvince];
   persist();
   try {
@@ -305,7 +331,8 @@ async function deleteProvince() {
 }
 
 function persist() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(provinceData));
+  const key = currentWorkspaceId ? STORAGE_KEY + ":" + currentWorkspaceId : STORAGE_KEY;
+  localStorage.setItem(key, JSON.stringify(provinceData));
   document.querySelectorAll("#mapGroup path").forEach(path => applyProvinceStatus(path, path.dataset.name));
   updateStats();
   renderPlaces();
@@ -318,7 +345,7 @@ async function handleAuth() {
   }
   if (auth.currentUser) {
     await auth.signOut();
-    provinceData = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    provinceData = {};
     persist();
     showToast("Çıkış yapıldı");
     return;
@@ -332,39 +359,136 @@ async function handleAuth() {
   }
 }
 
-async function loadCloudData() {
+function workspaceProvincesCollection() {
+  if (!currentWorkspaceId) return null;
+  return firestore.collection("workspaces").doc(currentWorkspaceId).collection("provinces");
+}
+
+async function loadUserWorkspaces() {
   if (!currentUser || !firestore) return;
-  try {
-    const snapshot = await firestore.collection("users").doc(currentUser.uid).collection("provinces").get();
-    if (snapshot.empty) {
-      await saveAllDataToCloud();
-      return;
+  const email = (currentUser.email || "").toLowerCase();
+  const ownRef = firestore.collection("workspaces").doc(currentUser.uid);
+  await ownRef.set({
+    ownerUid: currentUser.uid,
+    ownerName: currentUser.displayName || currentUser.email,
+    memberIds: firebase.firestore.FieldValue.arrayUnion(currentUser.uid),
+    memberEmails: firebase.firestore.FieldValue.arrayUnion(email)
+  }, { merge: true });
+
+  const memberQuery = await firestore.collection("workspaces")
+    .where("memberIds", "array-contains", currentUser.uid).get();
+  const emailQuery = email
+    ? await firestore.collection("workspaces").where("memberEmails", "array-contains", email).get()
+    : null;
+
+  const found = new Map();
+  memberQuery.forEach(doc => found.set(doc.id, { id: doc.id, ...doc.data() }));
+  if (emailQuery) {
+    emailQuery.forEach(doc => found.set(doc.id, { id: doc.id, ...doc.data() }));
+  }
+
+  for (const workspace of found.values()) {
+    if (workspace.memberEmails?.includes(email) && !workspace.memberIds?.includes(currentUser.uid)) {
+      await firestore.collection("workspaces").doc(workspace.id).update({
+        memberIds: firebase.firestore.FieldValue.arrayUnion(currentUser.uid)
+      });
     }
+  }
+
+  workspaces = [...found.values()].sort((a, b) =>
+    (a.ownerName || "").localeCompare(b.ownerName || "", "tr")
+  );
+  if (!found.has(currentUser.uid)) {
+    workspaces.unshift({ id: currentUser.uid, ownerUid: currentUser.uid, ownerName: currentUser.displayName || currentUser.email, memberIds: [currentUser.uid] });
+  }
+  updateWorkspacePicker();
+  switchWorkspace(currentWorkspaceId && workspaces.some(item => item.id === currentWorkspaceId)
+    ? currentWorkspaceId
+    : currentUser.uid);
+}
+
+function updateWorkspacePicker() {
+  const select = document.getElementById("workspaceSelect");
+  const inviteButton = document.getElementById("inviteButton");
+  select.innerHTML = "";
+  workspaces.forEach(workspace => {
+    const option = document.createElement("option");
+    option.value = workspace.id;
+    option.textContent = workspace.ownerUid === currentUser?.uid
+      ? "Benim haritam"
+      : `${workspace.ownerName || "Paylaşılan harita"} haritası`;
+    select.appendChild(option);
+  });
+  const visible = workspaces.length > 0;
+  select.style.display = visible ? "block" : "none";
+  inviteButton.style.display = visible ? "block" : "none";
+  select.value = currentWorkspaceId || "";
+  updateInviteButton();
+}
+
+function updateInviteButton() {
+  const workspace = workspaces.find(item => item.id === currentWorkspaceId);
+  document.getElementById("inviteButton").style.display =
+    workspace && workspace.ownerUid === currentUser?.uid ? "block" : "none";
+}
+
+function switchWorkspace(workspaceId) {
+  if (!workspaceId) return;
+  currentWorkspaceId = workspaceId;
+  updateInviteButton();
+  if (workspaceUnsubscribe) workspaceUnsubscribe();
+  const collection = workspaceProvincesCollection();
+  if (!collection) return;
+  workspaceUnsubscribe = collection.onSnapshot(snapshot => {
     provinceData = {};
     snapshot.forEach(doc => {
       provinceData[doc.id] = doc.data();
     });
     persist();
+  }, () => {
+    provinceData = JSON.parse(localStorage.getItem(STORAGE_KEY + ":" + workspaceId) || "{}");
+    persist();
+  });
+  const select = document.getElementById("workspaceSelect");
+  if (select) select.value = workspaceId;
+}
+
+async function inviteCollaborator() {
+  if (!currentUser) {
+    showToast("Önce Google ile giriş yap");
+    return;
+  }
+  const workspace = workspaces.find(item => item.id === currentWorkspaceId);
+  if (!workspace || workspace.ownerUid !== currentUser.uid) {
+    showToast("Bu kişi ekleme yetkisi sadece harita sahibinde");
+    return;
+  }
+  const email = prompt("Eklemek istediğiniz Gmail adresini yazın:");
+  if (!email) return;
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail.includes("@")) {
+    showToast("Geçerli bir e-posta gir");
+    return;
+  }
+  try {
+    await firestore.collection("workspaces").doc(currentWorkspaceId).update({
+      memberEmails: firebase.firestore.FieldValue.arrayUnion(normalizedEmail)
+    });
+    showToast(`${normalizedEmail} haritaya davet edildi`);
   } catch (error) {
-    showToast("Buluttan veri yüklenemedi");
+    showToast("Davet eklenemedi");
   }
 }
 
 async function saveProvinceToCloud(name, data) {
   if (!currentUser || !firestore) return;
+  const collection = workspaceProvincesCollection();
+  if (!collection) return;
   if (Object.keys(data).length === 0) {
-    await firestore.collection("users").doc(currentUser.uid).collection("provinces").doc(name).delete();
+    await collection.doc(name).delete();
   } else {
-    await firestore.collection("users").doc(currentUser.uid).collection("provinces").doc(name).set(data);
+    await collection.doc(name).set(data);
   }
-}
-
-async function saveAllDataToCloud() {
-  if (!currentUser || !firestore) return;
-  const batch = firestore.batch();
-  const base = firestore.collection("users").doc(currentUser.uid).collection("provinces");
-  Object.entries(provinceData).forEach(([name, data]) => batch.set(base.doc(name), data));
-  await batch.commit();
 }
 
 function updateStats() {
@@ -391,7 +515,7 @@ function switchView(view) {
   document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === view));
   document.getElementById("mapView").classList.toggle("active", view === "map");
   document.getElementById("placesView").classList.toggle("active", view === "places");
-  document.getElementById("pageTitle").textContent = view === "map" ? "Türkiye Haritası" : "Gezdiklerim";
+  document.getElementById("pageTitle").textContent = view === "map" ? "Ortak Türkiye Haritası" : "Gezdiklerimiz";
 }
 
 function renderPlaces() {
