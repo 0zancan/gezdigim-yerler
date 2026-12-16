@@ -64,6 +64,20 @@ button { cursor: pointer; }
 .map-progress-copy small { color:#9aa09c; font-size:9px; }
 .map-progress-track { height:5px; background:#edf0ed; border-radius:8px; overflow:hidden; }
 .map-progress-track div { height:100%; width:0; background:var(--green); border-radius:8px; transition:width .35s; }
+.region-overview { padding:34px 0 8px; }
+.region-overview-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.region-overview-heading .eyebrow { margin-bottom:5px; }
+.region-overview-heading h2 { margin:0; font-size:19px; letter-spacing:-.03em; }
+.region-overview-heading > p { margin:0 0 2px; color:var(--muted); font-size:11px; }
+.region-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.region-card { min-width:0; padding:16px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.region-card-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+.region-card-heading h3 { margin:0; font-size:12px; }
+.region-card-heading > strong { color:var(--green); font-size:11px; }
+.region-progress-track { height:5px; border-radius:8px; overflow:hidden; background:#edf0ed; }
+.region-progress-track div { height:100%; border-radius:8px; background:var(--green); transition:width .35s; }
+.region-card-meta { display:flex; justify-content:space-between; gap:6px; margin-top:10px; color:#8b938e; font-size:9px; }
+.region-card-meta strong { color:var(--ink); }
 #mapGroup path { fill:var(--province); stroke:#fff; stroke-width:1.05; vector-effect:non-scaling-stroke; transition:fill .18s, opacity .18s, filter .18s; cursor:pointer; }
 #mapGroup path:hover { filter:brightness(.94); stroke:#fff; stroke-width:1.8; }
 #mapGroup path.visited { fill:var(--green); }
@@ -143,6 +157,7 @@ button { cursor: pointer; }
 
 @media (max-width: 1050px) {
   .places-grid { grid-template-columns:repeat(3,1fr); }
+  .region-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 @media (max-width: 760px) {
   .main { padding:0 10px 14px; }
@@ -162,6 +177,13 @@ button { cursor: pointer; }
   .legend span { font-size:0; }
   .legend span i { margin:0; }
   .places-grid { grid-template-columns:repeat(2,1fr); max-height:none; }
+  .region-overview { padding-top:24px; }
+  .region-overview-heading { align-items:flex-start; flex-direction:column; gap:5px; margin-bottom:12px; }
+  .region-overview-heading h2 { font-size:16px; }
+  .region-overview-heading > p { font-size:10px; }
+  .region-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .region-card { padding:12px; }
+  .region-card-meta { font-size:8px; }
   .detail-drawer { width:min(390px,100%); }
   .drawer-header { height:88px; padding:18px 16px 12px; }
   .drawer-body { padding:16px; }

@@ -6,6 +6,15 @@ let activeProvince = null;
 let activeRating = 0;
 let zoom = 1;
 let placeFilter = "all";
+const TURKEY_REGIONS = [
+  { name: "Marmara", provinces: ["Balıkesir", "Bilecik", "Bursa", "Çanakkale", "Edirne", "İstanbul", "Kırklareli", "Kocaeli", "Sakarya", "Tekirdağ", "Yalova"] },
+  { name: "Ege", provinces: ["Afyon", "Aydın", "Denizli", "İzmir", "Kütahya", "Manisa", "Muğla", "Uşak"] },
+  { name: "Akdeniz", provinces: ["Adana", "Antalya", "Burdur", "Hatay", "Isparta", "Kahramanmaraş", "Mersin", "Osmaniye"] },
+  { name: "İç Anadolu", provinces: ["Aksaray", "Ankara", "Çankırı", "Eskişehir", "Karaman", "Kayseri", "Kırıkkale", "Kırşehir", "Konya", "Nevşehir", "Niğde", "Sivas", "Yozgat"] },
+  { name: "Karadeniz", provinces: ["Amasya", "Artvin", "Bartın", "Bayburt", "Bolu", "Çorum", "Düzce", "Giresun", "Gümüşhane", "Karabük", "Kastamonu", "Ordu", "Rize", "Samsun", "Sinop", "Tokat", "Trabzon", "Zonguldak"] },
+  { name: "Doğu Anadolu", provinces: ["Ağrı", "Ardahan", "Bingöl", "Bitlis", "Elazığ", "Erzincan", "Erzurum", "Hakkari", "Iğdır", "Kars", "Malatya", "Muş", "Tunceli", "Van"] },
+  { name: "Güneydoğu Anadolu", provinces: ["Adıyaman", "Batman", "Diyarbakır", "Gaziantep", "Kilis", "Mardin", "Siirt", "Şanlıurfa", "Şırnak"] }
+];
 const firebaseConfig = {
   apiKey: "AIzaSyDMkXvZbcaT5FK9Laekx23kPNrieXXS_C0",
   authDomain: "gezdigim-yerler-d30ae.firebaseapp.com",
@@ -565,6 +574,26 @@ function updateStats() {
   setText("allCount", visited + planned);
   setText("visitedCount", visited);
   setText("plannedCount", planned);
+  renderRegionStats();
+}
+
+function renderRegionStats() {
+  const container = document.getElementById("regionStats");
+  if (!container) return;
+
+  container.innerHTML = TURKEY_REGIONS.map(region => {
+    const regionProvinces = region.provinces.filter(name => provinces.includes(name));
+    const visited = regionProvinces.filter(name => provinceData[name]?.status === "visited").length;
+    const planned = regionProvinces.filter(name => provinceData[name]?.status === "planned").length;
+    const percent = regionProvinces.length ? Math.round((visited / regionProvinces.length) * 100) : 0;
+    return `<article class="region-card">
+      <div class="region-card-heading"><h3>${region.name}</h3><strong>%${percent}</strong></div>
+      <div class="region-progress-track" role="progressbar" aria-label="${region.name} gezilen iller" aria-valuenow="${visited}" aria-valuemin="0" aria-valuemax="${regionProvinces.length}">
+        <div style="width:${percent}%"></div>
+      </div>
+      <div class="region-card-meta"><span><strong>${visited}</strong> / ${regionProvinces.length} il gezildi</span><span>${planned} gezilecek</span></div>
+    </article>`;
+  }).join("");
 }
 
 function renderRating() {

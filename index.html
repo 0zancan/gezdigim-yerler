@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=63977ca" />
+    <link rel="stylesheet" href="styles.css?v=region-stats-1" />
   </head>
   <body>
     <div class="app-shell">
@@ -70,6 +70,16 @@
               <div class="map-progress-track"><div id="progressBar"></div></div>
             </div>
           </div>
+          <section class="region-overview" aria-labelledby="regionOverviewTitle">
+            <div class="region-overview-heading">
+              <div>
+                <p class="eyebrow">KEŞİF ÖZETİ</p>
+                <h2 id="regionOverviewTitle">Bölgelere göre gezdiklerim</h2>
+              </div>
+              <p>Her bölgedeki gezdiğin il sayısını takip et.</p>
+            </div>
+            <div class="region-grid" id="regionStats"></div>
+          </section>
         </section>
 
         <section id="placesView" class="view">
@@ -205,6 +215,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script src="app.js?v=63977ca"></script>
+    <script src="app.js?v=region-stats-1"></script>
   </body>
 </html>
