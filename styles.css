@@ -102,11 +102,14 @@ button { cursor: pointer; }
 #mapGroup path.search-match { filter:drop-shadow(0 4px 4px rgba(44,122,82,.28)); stroke:var(--green-dark); stroke-width:2; }
 .map-tooltip { position:fixed; z-index:20; display:none; background:#1f2923; color:#fff; font-size:11px; font-weight:700; padding:7px 9px; border-radius:7px; pointer-events:none; box-shadow:0 6px 18px rgba(20,30,24,.14); }
 
-.places-toolbar { height:56px; display:flex; align-items:flex-start; }
+.places-toolbar { min-height:56px; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .filter-tabs { display:flex; background:#fff; border:1px solid var(--line); border-radius:10px; padding:4px; }
 .filter-tab { height:34px; border:0; background:transparent; border-radius:7px; padding:0 12px; color:#858d87; font-size:11px; font-weight:700; }
 .filter-tab.active { background:#edf3ee; color:var(--green); }
 .filter-tab span { margin-left:4px; opacity:.65; }
+.copy-summary-button { height:42px; display:flex; align-items:center; justify-content:center; gap:8px; padding:0 13px; border:1px solid #cadbd0; border-radius:10px; background:#edf3ee; color:var(--green-dark); font-size:11px; font-weight:800; white-space:nowrap; }
+.copy-summary-button:hover { background:#e2eee5; }
+.copy-summary-button svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .places-grid { display:grid; grid-template-columns:repeat(4, minmax(180px,1fr)); gap:12px; max-height:calc(100vh - 170px); overflow:auto; padding-right:4px; }
 .place-card { border:1px solid var(--line); background:#fff; border-radius:12px; min-height:145px; padding:16px; text-align:left; transition:.18s; }
 .place-card:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(38,54,44,.08); }
@@ -177,6 +180,10 @@ button { cursor: pointer; }
   .legend span { font-size:0; }
   .legend span i { margin:0; }
   .places-grid { grid-template-columns:repeat(2,1fr); max-height:none; }
+  .places-toolbar { min-height:54px; gap:6px; }
+  .filter-tab { padding:0 8px; font-size:10px; }
+  .copy-summary-button { height:42px; padding:0 9px; gap:5px; font-size:10px; }
+  .copy-summary-button svg { width:14px; height:14px; }
   .region-overview { padding-top:24px; }
   .region-overview-heading { align-items:flex-start; flex-direction:column; gap:5px; margin-bottom:12px; }
   .region-overview-heading h2 { font-size:16px; }

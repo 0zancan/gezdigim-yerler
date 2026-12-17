@@ -289,6 +289,7 @@ function bindEvents() {
     const placesActive = document.getElementById("placesView").classList.contains("active");
     switchView(placesActive ? "map" : "places");
   });
+  document.getElementById("copyTravelSummary").addEventListener("click", copyTravelSummary);
   document.getElementById("inviteButton").addEventListener("click", inviteCollaborator);
   document.getElementById("inviteModalClose").addEventListener("click", closeInviteModal);
   document.getElementById("inviteModalCancel").addEventListener("click", closeInviteModal);
@@ -632,6 +633,41 @@ function renderPlaces() {
   grid.querySelectorAll(".place-card").forEach(card => {
     card.addEventListener("click", () => openDrawer(card.dataset.name));
   });
+}
+
+async function copyTravelSummary() {
+  const visited = provinces
+    .filter(name => provinceData[name]?.status === "visited")
+    .sort((a, b) => a.localeCompare(b, "tr"));
+  const planned = provinces
+    .filter(name => provinceData[name]?.status === "planned")
+    .sort((a, b) => a.localeCompare(b, "tr"));
+  const formatList = names => names.length ? names.join(", ") : "Henüz eklenmedi";
+  const summary = [
+    "Türkiye gezi durumum:",
+    `Gezdiğim iller (${visited.length}): ${formatList(visited)}`,
+    `Gitmeyi planladığım iller (${planned.length}): ${formatList(planned)}`
+  ].join("\n");
+
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(summary);
+    } else {
+      const textArea = document.createElement("textarea");
+      textArea.value = summary;
+      textArea.setAttribute("readonly", "");
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      document.body.appendChild(textArea);
+      textArea.select();
+      const copied = document.execCommand("copy");
+      textArea.remove();
+      if (!copied) throw new Error("Clipboard copy command was rejected");
+    }
+    showToast("Gezi özeti panoya kopyalandı");
+  } catch (error) {
+    showToast("Kopyalanamadı; tarayıcı pano iznini kontrol et");
+  }
 }
 
 function setZoom(value) {

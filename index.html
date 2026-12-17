@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=region-stats-1" />
+    <link rel="stylesheet" href="styles.css?v=copy-summary-1" />
   </head>
   <body>
     <div class="app-shell">
@@ -89,6 +89,10 @@
               <button class="filter-tab" data-filter="visited">Gezilen <span id="visitedCount">0</span></button>
               <button class="filter-tab" data-filter="planned">Gezilecek <span id="plannedCount">0</span></button>
             </div>
+            <button class="copy-summary-button" id="copyTravelSummary" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
+              AI için kopyala
+            </button>
           </div>
           <div class="places-grid" id="placesGrid"></div>
         </section>
@@ -215,6 +219,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script src="app.js?v=region-stats-1"></script>
+    <script src="app.js?v=copy-summary-1"></script>
   </body>
 </html>
