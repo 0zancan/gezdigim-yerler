@@ -56,15 +56,19 @@ async function init() {
   const minLat = Math.min(...latValues);
   const maxLat = Math.max(...latValues);
 
+  const longitudeScale = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180);
   const width = 930;
   const height = 570;
   const left = 35;
   const top = 25;
-  const scale = Math.min(width / (maxLon - minLon), height / (maxLat - minLat));
+  const scale = Math.min(
+    width / ((maxLon - minLon) * longitudeScale),
+    height / (maxLat - minLat)
+  );
 
   function project([lon, lat]) {
     return [
-      left + (lon - minLon) * scale,
+      left + (lon - minLon) * longitudeScale * scale,
       top + (maxLat - lat) * scale
     ];
   }
